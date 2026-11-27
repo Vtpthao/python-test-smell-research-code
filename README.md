@@ -1,208 +1,206 @@
 # Python Multi-Label Test Smell Detection
 
-Public, source-free research artifact accompanying the Python multi-label test
-smell detection study. This repository provides metadata, original experiment
-scripts, frozen predictions and evaluation outputs. It does not contain the
-original third-party source code or support full training from public inputs.
-Repository availability does not imply acceptance or publication of the
-FJCAI 2027 paper.
+Source-free research artifacts accompanying **Construction of a Multi-Label
+Test Smell Dataset and Cross-Project Evaluation of Detection Methods for
+Python Test Code**, submitted to FJCAI 2027.
 
-## Dataset and Provenance
+The study builds a four-label Python test-smell research-reference dataset,
+documents its label provenance and quality-control limitations, and compares
+lexical, structural, pretrained and hybrid representations under a common
+cross-project evaluation. It investigates both overall performance and the
+particularly difficult Eager Test label.
 
-dataset/final/python_4label_test_smell_metadata_v2.csv is an explicitly named
-**metadata projection**, not the original source-containing experimental CSV.
-It contains all 14,755 samples, in original order, with unchanged IDs, project
-assignments, labels and retained metadata. Only source_code is omitted.
-The original scientific dataset remains byte-for-byte unchanged with SHA-256
-ad1d9cd262f11b6ba29287e791c4cdd1be3d8dd3bbb36b949821b8bd807448da.
-The public CSV has its own distinct checksum in configs/metadata_contract.json.
+## Dataset and labels
 
-The 15 public fields are sample_id, project_name, file_path, class_name,
-method_name, definition_line, AR, CTL, MNT, ET, label_count, AR_provenance,
-CTL_provenance, MNT_provenance and ET_provenance. file_path is a relative factual
-upstream location; no method bodies, source snippets, reviewer logs, absolute
-machine paths, credential literals or copied source-context fields are included.
+The [source-free metadata projection](dataset/final/python_4label_test_smell_metadata_v2.csv)
+contains 14,755 test methods from eight open-source projects, primarily
+unittest-style tests. Ten unresolved Eager Test cases were excluded from the
+14,765-method canonical population. The projection preserves sample order,
+IDs, projects and labels; it omits `source_code`. Its checksum and schema are
+recorded in [metadata_contract.json](configs/metadata_contract.json). The
+original source-bearing experimental dataset has SHA-256
+`ad1d9cd262f11b6ba29287e791c4cdd1be3d8dd3bbb36b949821b8bd807448da`
+and is not distributed here.
 
-| Project | Samples |
-|---|---:|
-| chainer | 3185 |
-| clusterfuzz | 1750 |
-| grimoirelab-perceval | 1012 |
-| numba | 6238 |
-| pika | 78 |
-| psutil | 703 |
-| pyftpdlib | 198 |
-| python-driver | 1591 |
+| Project | Methods | AR | CTL | MNT | ET |
+|---|---:|---:|---:|---:|---:|
+| chainer | 3185 | 547 | 337 | 233 | 207 |
+| clusterfuzz | 1750 | 634 | 110 | 345 | 85 |
+| grimoirelab-perceval | 1012 | 618 | 423 | 357 | 40 |
+| numba | 6238 | 1597 | 2207 | 568 | 616 |
+| pika | 78 | 35 | 7 | 28 | 7 |
+| psutil | 703 | 334 | 270 | 2 | 73 |
+| pyftpdlib | 198 | 56 | 42 | 0 | 20 |
+| python-driver | 1591 | 754 | 377 | 311 | 232 |
+| **Total** | **14755** | **4575** | **3773** | **1844** | **1280** |
 
-| Label | Meaning | Positive | Negative |
-|---|---|---:|---:|
-| AR | Assertion Roulette | 4575 | 10180 |
-| CTL | Conditional Test Logic | 3773 | 10982 |
-| MNT | Magic Number Test | 1844 | 12911 |
-| ET | Eager Test | 1280 | 13475 |
+- **Assertion Roulette (AR):** multiple supported assertions without
+  descriptive failure messages.
+- **Conditional Test Logic (CTL):** selected conditional or iterative
+  constructs within a test.
+- **Magic Number Test (MNT):** numeric literals in recognized assertion
+  contexts under the implemented rules.
+- **Eager Test (ET):** a test verifies two or more distinct production
+  behaviors or responsibilities. Multiple calls or assertions alone are not
+  sufficient. Setup, fixtures, mocks, patches, assertion helpers and repeated
+  calls for the same behavior are not by themselves evidence of independent
+  production behaviors. Candidate cases require contextual assessment.
 
-### Annotation workflow and review scope
+The four labels are not mutually exclusive: 7,318 methods have no positive
+label and 2,984 have at least two. AR, CTL and MNT are deterministic static
+silver references; ET is a separate assistant-semantic V2 reference. The
+provenance field identifies the reference lineage, **not an individual
+human-review status**. See [label provenance and review scope](docs/label_provenance.md).
 
-AR, CTL and MNT reference labels were generated using deterministic static
-rules and are treated as silver labels. PyNose was used for comparison with
-the custom detector on selected static-rule labels; it was not the source
-of the ET annotation workflow.
+## Labeling and quality control
 
-ET labels followed a separate staged annotation process. After the initial
-analysis, 2,752 low-confidence or ambiguous ET cases proceeded to a second
-stage involving human review. Within those 2,752 cases, 737 remained difficult
-after the second stage; AI-assisted semantic analysis was used as supporting
-evidence for these cases, while humans made the final labeling decisions.
-AI assistance was not an autonomous source of final ET labels.
+The paper describes deterministic AR/CTL/MNT rules, comparisons with PyNose
+for selected static labels, and separate ET screening and contextual
+assessment. It reports human involvement in 2,752 uncertain ET cases, including
+737 difficult cases supported by AI-assisted analysis; it also reports 48
+detector-disagreement cases and a separately selected random sample of 500
+that did not overlap the 2,752 ET cases. The total of 3,300 counts review
+cases, not necessarily distinct methods.
 
-An additional review batch comprised 48 cases with differing outputs from
-PyNose and the custom detector, plus 500 randomly selected cases used to
-check labeling accuracy. The 500-case random sample was selected separately
-and did not overlap the 2,752 ET cases. The documented review workload totals
-3,300 review cases (2,752 + 48 + 500); this is a count of review cases,
-not a claim that 3,300 distinct methods have a fully recoverable, expert-gold
-method-level adjudication record. The 737 difficult ET cases are a subset of
-the 2,752, not an additional batch. These figures describe the historical
-annotation workflow and are not independently reconstructed from the
-source-free public metadata.
+The paper describes human responsibility for final ET decisions. The
+historical freeze identifies an assistant-semantic ET reference; this
+designation alone does not establish AI use or human-review status for an
+individual method. The available records do not independently establish a
+final human decision for each method or fully reconcile the scope of AI
+assistance. Complete method-level review records and paired detector outputs
+are not included; review cohorts, detector agreement and population-wide
+expert accuracy cannot be independently reconstructed from this release.
+These are research-reference labels, not independently adjudicated expert-gold
+labels.
 
-Ten unresolved ET methods were excluded historically from the 14,765-method
-canonical population; eight of those ten belonged to the 737 difficult ET
-cases. The released 14,755-method dataset makes no additional exclusions.
-The public labels remain research reference labels rather than independently
-expert-validated ground truth for the entire population. The repository does
-not include the full method-level review ledger or paired detector outputs,
-so it cannot independently reproduce inter-detector agreement, Cohen's kappa,
-or the exact count of labels corrected during review.
+## Experimental setup
 
-All 16 label combinations occur; 7,318 methods have no positive label.
+Each of eight Leave-One-Project-Out (LOPO) folds holds out one whole project;
+the other seven are used for training. Four independent Binary Relevance
+Logistic Regression classifiers use L2 regularization, `C=1`, `liblinear`,
+`max_iter=2000`, seed 42 and the default 0.5 decision threshold. TF-IDF is
+fitted on training projects only. Saved out-of-project predictions cover the
+frozen dataset once per configuration.
 
-The source-free privacy check inspects the exact retained schema, every retained
-cell, relative-path/ID structure and sensitive patterns. No email, URL, home-path,
-private-key, provider-token or credential-assignment pattern was found in the
-public CSV. This is a bounded retained-field screen, not a guarantee about all
-possible personal-information interpretations of arbitrary factual identifiers.
+The primary representations are TF-IDF code unigrams/bigrams; AST features
+of the target method located by parsing its full source file; frozen
+`microsoft/unixcoder-base` embeddings; and TF-IDF + AST, concatenating TF-IDF
+with row-L2-normalized `log1p` AST counts. UniXcoder embeddings are 768
+dimensional, masked-mean pooled and not fine-tuned; inputs use up to 512 tokens,
+retaining the first and last 254 content tokens when truncated. The exact
+historical checkpoint revision was not recorded.
 
-## Code and Verified Historical Results
+TF-IDF + AST (balanced) is a secondary sensitivity experiment: it changes
+only the Logistic Regression class weight to `balanced`, not the representation
+or folds. It is not a fifth representation. Computational `zero_division` is
+0; pyftpdlib has no positive MNT test examples.
 
-The original R1, R2, R3, H12 and H12-B scripts under scripts/ are byte-identical
-copies, with no altered models, feature extraction, labels, thresholds or hashes.
-Their data-loading/feature/LOPO/metric helpers are inside these files; H12-B's
-required first-party H12 module is included. No labeling, construction or PyNose
-code, third-party source tree, pretrained weights or embedding matrix is included.
-The first-party code is provided under the scoped license described below.
+## Saved results
 
-experiments/v2/ contains the final frozen predictions, pooled metrics, per-label,
-per-project and project-label metrics plus original run manifests for all five
-representations. These are **historical results**, not newly trained results.
-R1 is TF-IDF; R2 is full-file AST counts; R3 is frozen UniXcoder; H12 combines
-TF-IDF with row-L2-normalized log1p AST counts; H12-B is secondary balanced-class
-sensitivity. Eight project-held-out LOPO folds use Binary Relevance/LR, seed 42.
-Final assignments and fold manifest are included unchanged. Computational
-zero_division is 0; pyftpdlib:MNT has no positive test support.
+The following are historical pooled LOPO results, not newly trained models.
 
-| Model | Pooled Micro-F1 | Pooled Macro-F1 |
-|---|---:|---:|
-| R1 | 0.6893096791984558 | 0.5326503629105769 |
-| R2 | 0.6842005497109279 | 0.5450996918210858 |
-| R3 | 0.621457918590368 | 0.5397608675070849 |
-| H12 | 0.7641726551124889 | 0.5955059458654159 |
-| H12-B, secondary | 0.7183032321111875 | 0.6607479797944884 |
+| Representation | Hamming loss | Exact match | Micro-F1 | Macro-F1 |
+|---|---:|---:|---:|---:|
+| TF-IDF | 0.1145 | 0.6309 | 0.6893 | 0.5327 |
+| AST | 0.1129 | 0.6449 | 0.6842 | 0.5451 |
+| UniXcoder | 0.1514 | 0.5450 | 0.6215 | 0.5398 |
+| TF-IDF + AST | 0.0851 | 0.7113 | 0.7642 | 0.5955 |
+| TF-IDF + AST (balanced), sensitivity | 0.1319 | 0.5898 | 0.7183 | 0.6607 |
 
-## Setup and Runnable Validation
+| Label F1 | TF-IDF + AST | TF-IDF | AST | UniXcoder |
+|---|---:|---:|---:|---:|
+| AR | 0.7904 | 0.7297 | 0.6687 | 0.7105 |
+| CTL | 0.9361 | 0.8195 | 0.9917 | 0.7187 |
+| MNT | 0.6228 | 0.5798 | 0.3104 | 0.5373 |
+| ET | 0.0328 | 0.0016 | 0.2096 | 0.1926 |
 
-Metadata/fold/saved-metric validation uses only the standard library and does
-not train models, download source/models or write experiment outputs:
+| Held-out project Micro-F1 | TF-IDF + AST | TF-IDF | AST | UniXcoder |
+|---|---:|---:|---:|---:|
+| chainer | 0.758 | 0.674 | 0.675 | 0.599 |
+| clusterfuzz | 0.752 | 0.645 | 0.576 | 0.663 |
+| grimoirelab-perceval | 0.793 | 0.786 | 0.812 | 0.737 |
+| numba | 0.753 | 0.671 | 0.655 | 0.586 |
+| pika | 0.785 | 0.634 | 0.304 | 0.672 |
+| psutil | 0.802 | 0.714 | 0.878 | 0.555 |
+| pyftpdlib | 0.680 | 0.556 | 0.723 | 0.579 |
+| python-driver | 0.775 | 0.704 | 0.660 | 0.658 |
+
+Balancing raises ET recall from 0.0172 to 0.4875, with precision 0.1929 and
+F1 0.2764, while reducing pooled Micro-F1. Pooled scores are influenced by
+project sizes and label prevalence; they do not imply uniform superiority
+across labels or projects.
+
+Paired method-level bootstrap uses 10,000 shared-index resamples, seed
+20261006, and two-sided 95% percentile intervals over saved predictions:
+TF-IDF + AST minus TF-IDF **0.0749 [0.0698, 0.0800]**, minus AST
+**0.0800 [0.0731, 0.0867]**, and minus UniXcoder
+**0.1427 [0.1349, 0.1505]**. These intervals concern methods in the observed
+projects, not newly sampled projects or model refitting.
+
+The [saved predictions and metrics](experiments/v2/) and
+[bootstrap results](results/paired_bootstrap_results.csv) retain full precision.
+The CSV also includes additional macro-F1, exact-match, per-label F1 and
+Hamming-loss contrasts; for Hamming loss a positive difference means that the
+hybrid has lower loss. [Figures 1–6](figures/) are extracted from the submitted
+PDF; their numerical inputs can be plotted again using the script below.
+
+## Verify the public artifacts
+
+From the repository root, validate metadata, folds, manifest hashes and 1,980
+saved metric cells without training or downloads, using only the standard
+library:
 
 ```sh
 python -B scripts/validate_release.py
 ```
 
-It checks 14,755 IDs and projects, every fold support, manifest hashes, saved
-prediction truth labels and 1,980 pooled/label/project metric cells. This new
-release-support validator is not an invented historical experiment implementation.
-
-The optional dependencies for importing the historical runners are recorded
-in requirements.txt; the matching existing research environment was Python
-3.12.14. For a new environment:
+For bootstrap verification and figure regeneration, install the optional
+dependencies in [requirements-figures.txt](requirements-figures.txt)
+(tested with Python 3.12.14):
 
 ```sh
-python3.12 -m venv .venv
-. .venv/bin/activate
-python -m pip install -r requirements.txt
+python -m pip install -r requirements-figures.txt
+python -B scripts/verify_paired_bootstrap.py
+python -B scripts/generate_figures.py --output-dir regenerated-figures
 ```
 
-This validation command does not train models or reconstruct omitted inputs.
+The bootstrap command recomputes 24 stored contrasts and fails on a
+discrepancy; it does not train or refit models. `--emit` writes recomputed CSV
+to standard output. Figure generation reads public metadata, saved metrics
+and bootstrap results; its output directory must not already exist. Regenerated
+plots use the same values but need not be byte-identical to the embedded PDF
+images. Neither command modifies the frozen data or experiment outputs.
 
-## Training Limitations and Historical Commands
+## Availability and limitations
 
-**The public metadata CSV cannot execute any original training runner.** All
-five require the exact original dataset SHA and/or source-dependent features.
-The renamed metadata CSV intentionally does not masquerade as that input.
-No checksum gate has been weakened, and no source code is reconstructed here.
+The release includes source-free metadata, fold assignments, original
+experimental scripts, saved predictions and metrics, bootstrap verification
+and figures. It does **not** include third-party test source, the complete
+labeling pipeline, pretrained weights or embeddings, or all historical inputs.
+The metadata records relative locations but not a complete source-revision
+manifest. No current project revision is substituted for an unknown
+historical revision.
 
-| Run | Omitted Runtime Requirements |
-|---|---|
-| R1 | Exact original CSV with source_code for lexical features |
-| R2 | Original CSV, canonical V1 identity/source CSV, 1016 full upstream files |
-| R3 | Original CSV, canonical V1, exclusions, exact embedding matrix/IDs/metadata and R3 protocol |
-| H12 | Original CSV, canonical V1 and full-file AST sources; reference artifacts/features as required |
-| H12-B | Same H12 inputs plus primary H12 feature audit and exact reference artifacts |
+Consequently, saved evaluation metrics and the stated bootstrap procedure can
+be independently checked; full end-to-end retraining cannot be reproduced from
+these public files alone. The historical runners require the exact original
+source-bearing data and other omitted inputs. Do not execute them in this
+release: they cannot run from the metadata projection, and some historical
+output paths can overwrite or remove frozen references.
 
-The canonical V1, source-containing exclusions, cache and cache-generation/model
-implementation are not bundled. Original source redistribution, especially the
-six DSE-origin methods, remains a separate issue if source is ever acquired or
-conveyed. Their IDs/labels remain here; this metadata-only release does not
-convey those method bodies. GPL/Numba/DSE source terms are not waived or claimed
-cleared. No automatic downloader or full repository clone is provided.
+The dataset focuses on eight projects and mainly unittest-style tests. The
+reference labels are not expert-gold; static features may learn static labeling
+rules. Binary Relevance does not model label dependence. ET predictions and
+practical use require contextual human inspection.
 
-These are the **historical commands only**, for a separately rights-cleared,
-disposable complete research layout, not runnable commands for this public CSV:
+## Licenses and citation
 
-```sh
-python -B scripts/run_r1_tfidf_v2_lopo.py
-python -B scripts/run_r2_ast_v2_lopo.py
-python -B scripts/run_r3_unixcoder_v2_lopo.py
-python -B scripts/run_h12_v2_lopo.py
-python -B scripts/run_h12b_v2_balanced.py
-```
+Original first-party code is covered by [LICENSE](LICENSE). Owner-held
+annotation and metadata contributions are covered by [LICENSE-DATA.md](LICENSE-DATA.md)
+to the extent of the owner's rights; these grants do not cover third-party
+source, model assets, trademarks or privacy rights. No third-party source is
+redistributed. Original source acquisition or redistribution, including the
+six DSE-origin methods, remains subject to applicable third-party rights.
+Dependencies retain their own licenses.
 
-Do not invoke them here: they fail on missing/changed original inputs and their
-historical outputs overlap bundled frozen references. Some H12-B finalization
-paths can remove existing results. The expected scientific outputs have prefixes
-r1_v2, r2_v2, r3_v2, h12_v2 and h12b_v2 under experiments/v2/, including
-*_oop_predictions.csv, *_pooled_metrics.csv and *_run_manifest.csv.
-
-R3's microsoft/unixcoder-base identifier is known, but its immutable historical
-checkpoint revision is not recorded. Merely generating new 768-dimensional
-embeddings cannot guarantee the exact historical cache hash. No claim of full
-retraining, fresh embedding or bootstrap reproducibility is made. The saved
-numeric metrics can be independently checked without third-party source using
-the included validator.
-
-## License Scopes and Attribution
-
-- LICENSE: MIT, Copyright (c) 2026 Vo Thi Phuong Thao, for the owner's original
-  first-party code only. No copied third-party implementation is licensed by it.
-- LICENSE-DATA.md, linking to the canonical CC BY legal code: CC BY 4.0 for
-  original annotations and metadata/compilation contributions **to the extent
-  the owner holds the rights**.
-  Third-party annotations/source, names/facts as new exclusive property, model
-  assets, trademarks and privacy rights are not included in that grant.
-- No third-party project source text, extracted method bodies or model code is
-  redistributed. Referring to source identifiers is not a blanket grant to
-  acquire or redistribute the omitted source. Dependencies retain their licenses.
-
-Code and data licenses are separate, not interchangeable dual licenses for every
-file. Accuracy, label quality and third-party title are not warranted. Owner
-scope authorization is not independent authentication of every possible outside
-right. No unrelated institutional or co-owner consent is invented.
-
-## Repository-Only Citation
-
-Use CITATION.cff: Vo Thi Phuong Thao (2026), *Python Multi-Label Test Smell
-Detection: Research Dataset and Experimental Code*,
-https://github.com/Vtpthao/python-test-smell-research-code.
-There is no DOI or claim that the FJCAI paper has been accepted or published.
-Internal audit reports and the original method-level annotation ledger are
-not distributed in this repository.
+Use [CITATION.cff](CITATION.cff) for the repository-only citation.
